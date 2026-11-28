@@ -15,4 +15,8 @@ public class Todo {
     @Column(nullable = false)
     @jakarta.validation.constraints.NotBlank(message = "Name cannot be blank")
     private String name;
+
+    // Ticked off in the UI. Existing rows default to not done.
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean done;
 }

@@ -25,7 +25,7 @@ spec:
           name: http
         env:
           - name: SPRING_DATASOURCE_URL
-            value: "jdbc:mysql://my-mysql.default.svc.cluster.local.:3306/todo"
+            value: "jdbc:mysql://my-mysql.default.svc.cluster.local.:3306/todo?openTelemetry=DISABLED"
           - name: SPRING_DATASOURCE_USERNAME
             value: "todo"
           - name: SPRING_DATASOURCE_PASSWORD

@@ -14,6 +14,8 @@ import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.metrics.LongCounter;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.context.Scope;
 
 @RestController
 @RequestMapping("/todos")
@@ -54,10 +56,11 @@ public class TodoController {
     }
 
     @PostMapping
-    public ResponseEntity<Todo> createTodo(@Valid @RequestBody Todo todo) {
+    public ResponseEntity<?> createTodo(@Valid @RequestBody Todo todo) {
         Span span = tracer.spanBuilder("create_todo").startSpan();
 
-        try {
+        // makeCurrent() so the validation call, the save and the publish nest under this span.
+        try (Scope scope = span.makeCurrent()) {
             if (todo.getName() == null || todo.getName().trim().isEmpty()) {
                 span.addEvent("Invalid todo name provided");
                 return ResponseEntity.badRequest().build();
@@ -73,10 +76,12 @@ public class TodoController {
 
             // Validate todo name using external service (creates distributed trace)
             // Controlled by VALIDATION_SERVICE_ENABLED environment variable
-            if (!validationService.isValidTodoName(todoName)) {
+            ValidationResponse verdict = validationService.validate(todoName);
+            if (!verdict.isValid()) {
                 span.addEvent("Todo name validation failed");
                 span.setAttribute("validation.failed", true);
-                return ResponseEntity.badRequest().body(null);
+                // Pass the validator's reason through, so the UI can show why.
+                return ResponseEntity.badRequest().body(java.util.Map.of("message", String.valueOf(verdict.getMessage())));
             }
 
             span.addEvent("Todo name validation passed");
@@ -92,6 +97,7 @@ public class TodoController {
 
         } catch (Exception e) {
             span.recordException(e);
+            span.setStatus(StatusCode.ERROR);
             throw e;
         } finally {
             span.end();
@@ -109,6 +115,7 @@ public class TodoController {
         return repository.findById(id)
                 .map(todo -> {
                     todo.setName(todoDetails.getName().trim());
+                    todo.setDone(todoDetails.isDone());
                     return ResponseEntity.ok(repository.save(todo));
                 })
                 .orElseThrow(() -> new ResourceNotFoundException("Todo not found with id: " + id));

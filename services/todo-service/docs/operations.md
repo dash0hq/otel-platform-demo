@@ -6,7 +6,7 @@ Set in `manifests/deploy.yaml`:
 
 | Variable | Value in the demo |
 |---|---|
-| `SPRING_DATASOURCE_URL` | `jdbc:mysql://my-mysql.default.svc.cluster.local.:3306/todo` |
+| `SPRING_DATASOURCE_URL` | `jdbc:mysql://my-mysql.default.svc.cluster.local.:3306/todo?openTelemetry=DISABLED` |
 | `SPRING_DATASOURCE_USERNAME` / `_PASSWORD` | `todo` / `mysecretPassword` |
 | `RABBITMQ_HOST` / `_PORT` | `rabbitmq.default.svc.cluster.local` / `5672` |
 | `RABBITMQ_USERNAME` / `_PASSWORD` | `guest` / `guest` |
