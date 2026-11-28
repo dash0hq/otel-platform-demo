@@ -19,3 +19,10 @@ kubectl create secret generic dash0-secrets \
     --namespace=opentelemetry
 
 echo "Secrets created successfully!"
+
+# The validation-agent calls Anthropic. Optional: without a key the rest of the demo works.
+if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+    kubectl create secret generic anthropic --from-literal=api-key="$ANTHROPIC_API_KEY" \
+        --namespace=default --dry-run=client -o yaml | kubectl apply -f -
+    echo "Anthropic secret created."
+fi

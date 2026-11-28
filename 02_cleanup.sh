@@ -7,7 +7,7 @@ CLUSTER_NAME=${CLUSTER_NAME:-otel-platform-demo}
 # Services created live during the demo by the Backstage scaffolder. These are
 # generated output (gitignored), not source -- the source is the template under
 # backstage/examples/. Removing them resets the repo for the next demo run.
-SCAFFOLDED_SERVICES=(services/validation-service)
+SCAFFOLDED_SERVICES=(services/validation-service services/validation-agent)
 
 KEEP_SCAFFOLDED=false
 
