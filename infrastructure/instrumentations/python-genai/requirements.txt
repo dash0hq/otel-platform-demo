@@ -1,0 +1,12 @@
+# Added on top of the operator's stock Python auto-instrumentation image.
+# Pinned to the OpenTelemetry versions that image ships (distro 0.66b1, API/SDK 1.45.1),
+# so pip adds the GenAI packages without replacing anything the operator put there.
+opentelemetry-api==1.45.1
+opentelemetry-sdk==1.45.1
+opentelemetry-instrumentation==0.66b1
+opentelemetry-semantic-conventions==0.66b1
+
+opentelemetry-util-genai==1.3b0
+opentelemetry-instrumentation-genai-langchain==1.3b0
+opentelemetry-instrumentation-genai-anthropic==1.3b0
+opentelemetry-instrumentation-genai-openai==1.3b0

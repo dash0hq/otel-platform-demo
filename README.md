@@ -69,11 +69,6 @@ kubectl port-forward -n default svc/jaeger 16686:16686
 # Prometheus
 kubectl port-forward -n default svc/prometheus 9090:9090
 # Visit: http://localhost:9090
-
-# OpenSearch Dashboards
-kubectl port-forward -n default svc/opensearch-dashboards 5601:5601
-# Visit: http://localhost:5601
-# Username: admin, Password: SecureP@ssw0rd123
 ```
 
 #### Dash0

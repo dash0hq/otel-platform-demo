@@ -107,6 +107,12 @@ catalog:
       rules:
         - allow: [Template]
 
+    # Python Validation Agent template
+    - type: file
+      target: ../../examples/python-validation-agent-template/template.yaml
+      rules:
+        - allow: [Template]
+
     # Infrastructure the services depend on. Registered statically because the
     # deploy scripts fix what exists -- unlike the services, there is nothing here
     # that appears or disappears while the demo is running.

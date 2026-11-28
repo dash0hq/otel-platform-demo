@@ -5,7 +5,7 @@ import { init } from '@dash0/sdk-web';
 //
 // Telemetry is sent to this app's own origin, not the Dash0 ingress. nginx proxies it
 // to the collector, so no ingest token ships in the JS bundle and browser signals go
-// through the same pipeline as the backends -- reaching Jaeger and OpenSearch too.
+// through the same pipeline as the backends -- reaching Jaeger too.
 //
 // The `/telemetry` prefix is load-bearing: the SDK skips instrumenting any request
 // whose URL starts with an endpoint URL (isTransportRequest), so a bare-origin

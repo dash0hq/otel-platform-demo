@@ -15,6 +15,7 @@ spec:
     addK8sUIDAttributes: true
     resourceAttributes:
       service.namespace: default
+      deployment.environment.name: demo
   java:
     env:
       - name: OTEL_TRACES_EXPORTER
@@ -27,6 +28,9 @@ spec:
         value: grpc
       - name: OTEL_INSTRUMENTATION_LOGBACK_APPENDER_ENABLED
         value: "true"
+      # Stable database semconv (db.system.name, db.query.text, db.namespace)
+      - name: OTEL_SEMCONV_STABILITY_OPT_IN
+        value: database
   nodejs:
     env:
       - name: OTEL_TRACES_EXPORTER
@@ -37,15 +41,29 @@ spec:
         value: otlp
       - name: OTEL_EXPORTER_OTLP_PROTOCOL
         value: grpc
-      # Opt Node into the stable HTTP semconv (http.request.method,
-      # http.response.status_code) so it agrees with the Java agent; it defaults to the
-      # v1.7.0 names. `http/dup` would emit both generations.
-      #
-      # It belongs here, not in a service: the operator injects the SDK, so the
-      # @opentelemetry/auto-instrumentations-node dependency in package.json does not
-      # instrument the service at runtime and bumping it changes nothing.
-      #
-      # Renames metrics to http_server_request_duration_seconds_* in seconds, so
-      # dashboards querying the legacy millisecond names go silent.
+      # Stable HTTP semconv, to match the Java agent
       - name: OTEL_SEMCONV_STABILITY_OPT_IN
         value: http
+  python:
+    # Stock operator image + GenAI instrumentation (see python-genai/)
+    image: autoinstrumentation-python-genai:0.66b1
+    env:
+      # Python exports OTLP over HTTP, so port 4318
+      - name: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: http://otel-collector-deployment.opentelemetry.svc.cluster.local:4318
+      - name: OTEL_TRACES_EXPORTER
+        value: otlp
+      - name: OTEL_METRICS_EXPORTER
+        value: otlp
+      - name: OTEL_LOGS_EXPORTER
+        value: otlp
+      - name: OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED
+        value: "true"
+      - name: OTEL_SEMCONV_STABILITY_OPT_IN
+        value: http
+      # Capture prompts and responses (default: NO_CONTENT)
+      - name: OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT
+        value: SPAN_AND_EVENT
+      # Avoid duplicate model spans from the Anthropic SDK's own tracing
+      - name: ANTHROPIC_OPEN_TELEMETRY
+        value: "false"

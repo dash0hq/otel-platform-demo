@@ -1,0 +1,256 @@
+apiVersion: perses.dev/v1alpha2
+kind: PersesDashboard
+metadata:
+  labels:
+    app.kubernetes.io/name: perses-dashboard
+    app.kubernetes.io/instance: ${{ values.serviceName }}
+    app.kubernetes.io/part-of: perses-operator
+  name: ${{ values.serviceName }}
+  namespace: default
+spec:
+  instanceSelector:
+    matchLabels:
+      app.kubernetes.io/instance: perses-sample
+  config:
+    display:
+      name: ${{ values.serviceName | capitalize }}
+      description: HTTP and LLM agent metrics for the validation agent
+    panels:
+      requestrate:
+        kind: Panel
+        spec:
+          display:
+            name: HTTP Request Rate
+            description: Rate of incoming validation requests per second
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              thresholds: {}
+              visual:
+                areaOpacity: 0.3
+                connectNulls: false
+                display: line
+                lineWidth: 2
+                palette:
+                  mode: auto
+                pointRadius: 2.5
+              yAxis:
+                format:
+                  decimalPlaces: 2
+                  unit: decimal
+                min: 0
+                show: true
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: rate(http_server_request_duration_seconds_count{service_name="${{ values.serviceName }}"}[5m])
+                    seriesNameFormat: Requests/sec
+      validationresults:
+        kind: Panel
+        spec:
+          display:
+            name: Validation Results
+            description: Rate of validation pass vs fail results
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              thresholds: {}
+              visual:
+                areaOpacity: 0.3
+                connectNulls: false
+                display: line
+                lineWidth: 2
+                palette:
+                  mode: auto
+                pointRadius: 2.5
+              yAxis:
+                format:
+                  decimalPlaces: 2
+                  unit: decimal
+                min: 0
+                show: true
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: rate(http_server_request_duration_seconds_count{service_name="${{ values.serviceName }}", http_response_status_code="200"}[5m])
+                    seriesNameFormat: Valid
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: rate(http_server_request_duration_seconds_count{service_name="${{ values.serviceName }}", http_response_status_code="400"}[5m])
+                    seriesNameFormat: Invalid
+      responsetime:
+        kind: Panel
+        spec:
+          display:
+            name: Response Time (p95)
+            description: 95th percentile response time for validation requests
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              thresholds: {}
+              visual:
+                areaOpacity: 0
+                connectNulls: false
+                display: line
+                lineWidth: 2
+                palette:
+                  mode: auto
+                pointRadius: 2.5
+              yAxis:
+                format:
+                  decimalPlaces: 3
+                  unit: seconds
+                min: 0
+                show: true
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: histogram_quantile(0.95, rate(http_server_request_duration_seconds_bucket{service_name="${{ values.serviceName }}"}[5m]))
+                    seriesNameFormat: p95 Response Time
+      tokens:
+        kind: Panel
+        spec:
+          display:
+            name: Tokens per minute
+            description: LLM tokens used by the agent, from gen_ai.client.token.usage (injected by the platform)
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              thresholds: {}
+              visual:
+                areaOpacity: 0
+                connectNulls: true
+                display: line
+                lineWidth: 2
+                palette:
+                  mode: auto
+                pointRadius: 2.5
+              yAxis:
+                format:
+                  decimalPlaces: 2
+                  unit: decimal
+                min: 0
+                show: true
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum by (gen_ai_token_type) (rate(gen_ai_client_token_usage_sum{service_name="${{ values.serviceName }}"}[5m])) * 60
+                    seriesNameFormat: "{{gen_ai_token_type}} tokens"
+      agent:
+        kind: Panel
+        spec:
+          display:
+            name: Agent runs, model calls and tool calls
+            description: p95 of one agent run (invoke_agent), model calls (chat) and tool calls (execute_tool) per minute
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+              thresholds: {}
+              visual:
+                areaOpacity: 0
+                connectNulls: true
+                display: line
+                lineWidth: 2
+                palette:
+                  mode: auto
+                pointRadius: 2.5
+              yAxis:
+                format:
+                  decimalPlaces: 2
+                  unit: decimal
+                min: 0
+                show: true
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: histogram_quantile(0.95, sum by (le) (rate(gen_ai_invoke_agent_duration_seconds_bucket{service_name="${{ values.serviceName }}"}[5m])))
+                    seriesNameFormat: p95 agent run (s)
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum by (gen_ai_request_model) (rate(gen_ai_client_operation_duration_seconds_count{service_name="${{ values.serviceName }}"}[5m])) * 60
+                    seriesNameFormat: "{{gen_ai_request_model}} calls/min"
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum by (gen_ai_tool_name) (rate(gen_ai_execute_tool_duration_seconds_count{service_name="${{ values.serviceName }}"}[5m])) * 60
+                    seriesNameFormat: "{{gen_ai_tool_name}} calls/min"
+    layouts:
+      - kind: Grid
+        spec:
+          display:
+            title: ""
+            collapse:
+              open: true
+          items:
+            - x: 0
+              "y": 0
+              width: 12
+              height: 8
+              content:
+                $ref: "#/spec/panels/requestrate"
+            - x: 12
+              "y": 0
+              width: 12
+              height: 8
+              content:
+                $ref: "#/spec/panels/validationresults"
+            - x: 0
+              "y": 8
+              width: 24
+              height: 8
+              content:
+                $ref: "#/spec/panels/responsetime"
+            - x: 0
+              "y": 16
+              width: 24
+              height: 8
+              content:
+                $ref: "#/spec/panels/tokens"
+            - x: 0
+              "y": 24
+              width: 24
+              height: 8
+              content:
+                $ref: "#/spec/panels/agent"
+    variables: []
+    duration: 1h
+    refreshInterval: 30s
+    datasources: {}

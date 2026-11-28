@@ -170,7 +170,7 @@ echo ""
 execute_step 5 "Deploying RabbitMQ message broker" ./scripts/05_deploy_rabbitmq.sh
 echo ""
 
-execute_step 6 "Deploying observability stack (Prometheus, OpenSearch, Jaeger)" ./scripts/06_deploy_observability.sh
+execute_step 6 "Deploying observability stack (Prometheus, Jaeger)" ./scripts/06_deploy_observability.sh
 echo ""
 
 execute_step 7 "Deploying OpenTelemetry operator and collector" ./scripts/07_deploy_otel_operator.sh

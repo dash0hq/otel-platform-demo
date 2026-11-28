@@ -42,8 +42,8 @@ Two reasons. The `authToken` would be readable by anyone loading the page — th
 README says as much — and proxying to the collector means no ingest token is in the
 bundle at all (the OTLP receiver does not authenticate, so the value is an unused
 placeholder). And browser telemetry then passes through the same pipeline as the
-backends, so `k8sattributes` and `resourcedetection` apply and it reaches Jaeger and
-OpenSearch, not Dash0 alone.
+backends, so `k8sattributes` and `resourcedetection` apply and it reaches Jaeger,
+not Dash0 alone.
 
 Set `REACT_APP_DASH0_URL` and `REACT_APP_DASH0_AUTH_TOKEN` at build time to send
 directly to Dash0 instead.

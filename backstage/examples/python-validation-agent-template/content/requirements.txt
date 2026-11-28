@@ -1,0 +1,5 @@
+fastapi==0.165.*
+uvicorn==0.54.*
+httpx==0.28.*
+langchain==1.*
+langchain-anthropic==1.*
