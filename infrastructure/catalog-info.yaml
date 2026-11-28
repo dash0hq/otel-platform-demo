@@ -60,7 +60,7 @@ metadata:
   title: OpenTelemetry Collector
   description: >-
     Receives OTLP from every service and from the browser, enriches it with
-    Kubernetes attributes, and fans it out to Dash0, OpenSearch and Jaeger. Runs as
+    Kubernetes attributes, and fans it out to Dash0, Jaeger and Prometheus. Runs as
     both a DaemonSet (otel-collector-agent) and a Deployment in the `opentelemetry`
     namespace.
   tags:
@@ -74,7 +74,6 @@ spec:
   owner: platform-team
   dependsOn:
     - resource:default/dash0
-    - resource:default/opensearch
     - resource:default/jaeger
 ---
 apiVersion: backstage.io/v1alpha1
@@ -93,25 +92,6 @@ metadata:
       icon: dash0
 spec:
   type: observability-backend
-  owner: platform-team
----
-apiVersion: backstage.io/v1alpha1
-kind: Resource
-metadata:
-  name: opensearch
-  title: OpenSearch
-  description: >-
-    Log store used as the open-source comparison sink. Fed by a separate branch of
-    the collector's logs pipeline that strips attributes OpenSearch's dynamic
-    mapping cannot index. OpenSearch Dashboards is exposed alongside it on 5601.
-  tags:
-    - logs
-  links:
-    - url: http://localhost:5601
-      title: OpenSearch Dashboards
-      icon: logs
-spec:
-  type: log-store
   owner: platform-team
 ---
 apiVersion: backstage.io/v1alpha1

@@ -12,7 +12,7 @@ and a dashboard, without touching any observability config by hand.
 
 Telemetry goes to Dash0 (via OTLP) and, in parallel, to local sinks so the demo
 works offline and the pipeline is inspectable: Prometheus (metrics), Jaeger
-(traces), OpenSearch (logs), Perses (dashboards).
+(traces), Perses (dashboards). Logs go to Dash0 only.
 
 Because it is a demo, the audience-facing moments matter more than internal
 tidiness. A dashboard panel rendering "no data" in front of a room is a worse
@@ -135,7 +135,7 @@ entirely.
 ## Infrastructure is in the catalog too
 
 `infrastructure/catalog-info.yaml` declares the supporting infrastructure as
-`Resource` entities — mysql, rabbitmq, otel-collector, dash0, opensearch,
+`Resource` entities — mysql, rabbitmq, otel-collector, dash0,
 prometheus, jaeger, perses and the kind cluster — all owned by `platform-team`.
 
 It is registered **statically** in `catalog.locations`, unlike the services. That
@@ -147,7 +147,7 @@ add nodes to the dependency graph.
 
 `spec.dependsOn` wires the graph: frontend → todo-service, notification-service,
 collector; each Java service → mysql, rabbitmq, collector; todo-service →
-validation-service; collector → dash0, opensearch, jaeger; jaeger and perses →
+validation-service; collector → dash0, jaeger; jaeger and perses →
 prometheus. Check for dangling references after editing, because Backstage accepts
 a `dependsOn` pointing at nothing and simply renders a broken graph:
 
@@ -248,68 +248,20 @@ Known deliberate pins:
   minor versions, so it gets bumped on purpose rather than drifting mid-demo.
 - `scripts/09_deploy_perses.sh` pins the perses-operator kustomize ref.
 
-Where a chart's `appVersion` should drive the image, do not override the image
-tag. `infrastructure/opensearch/values.yaml` deliberately has no `image.tag` for
-this reason — an override there previously held OpenSearch at 2.14.0 under a 3.x
-chart.
-
 ## Dash0 gets full fidelity; workarounds belong at the sink
 
 **Principle: never degrade what the pipeline collects to accommodate a local demo
-sink.** Dash0 is the primary, OTel-native destination. Prometheus, Jaeger and
-OpenSearch are secondary sinks that exist so the demo works offline and the
+sink.** Dash0 is the primary, OTel-native destination. Prometheus and Jaeger
+are secondary sinks that exist so the demo works offline and the
 pipeline is inspectable. If a sink cannot represent the data, fix it on that
 sink's branch — do not reduce what is extracted.
-
-The worked example is the logs pipeline. OpenSearch splits attribute names on `.`
-into nested objects, so a pod labelled `app` and a pod labelled
-`app.kubernetes.io/name` both map to `resource.app` — once as a value, once as an
-object. Whichever indexes first wins the dynamic mapping and the other shape is
-rejected permanently with `mapper_parsing_exception`, silently dropping those
-pods' logs. Third-party charts using a bare `app` label (cert-manager, kindnet,
-local-path-provisioner) make this unavoidable.
-
-Things that do **not** work, all verified empirically — don't spend time
-re-deriving them:
-
-- Turning off `extractAllPodLabels` fixes OpenSearch but strips the labels from
-  Dash0 too, because both exporters shared one pipeline. Wrong trade.
-- Renaming to `k8s.pod.label.<key>` (the stable semantic convention) just
-  relocates the collision to `resource.k8s.pod.label.app`.
-- OpenSearch does not support `subobjects: false` (an Elasticsearch 8.x feature
-  added after the fork).
-- OpenSearch's `flat_object` accepts both shapes, but terms aggregations on its
-  subfields return corrupted buckets (`java.lang.Object@69635469`), which breaks
-  querying logs by pod.
-
-What is in place instead: the logs pipeline forks with a `forward` connector.
-
-```
-logs             -> otlp/dash0, forward/opensearch     (full resource)
-logs/opensearch  -> resource/opensearch-compat -> opensearch/log
-```
-
-`resource/opensearch-compat` deletes only the bare `app` key, on the OpenSearch
-branch only. Dash0 receives every label and annotation untouched.
-
-Two things to preserve when editing this:
-
-- **Keep `logs` as the primary pipeline.** The chart's presets inject extra
-  receivers (`filelog` on the daemonset, `k8sobjects` on the deployment) and the
-  `k8s_attributes` processor into it. A hand-declared second pipeline does *not*
-  get them, which silently stops file-based pod logs reaching that branch and
-  drops all `k8s.*` enrichment. The connector exists specifically so the
-  OpenSearch branch inherits whatever the presets add.
-- **Never add `resource/opensearch-compat` to the Dash0 pipeline.**
-
-If a new collision appears, add the offending bare key to that processor.
 
 ## Browser telemetry uses the Dash0 web SDK
 
 `services/frontend/src/tracing.js` initialises `@dash0/sdk-web` (page views, web
 vitals, errors, sessions, fetch/XHR spans), exporting to the app's own origin so nginx
 can proxy it to the collector: no ingest token in the JS bundle, and browser telemetry
-flows through the same pipeline as the backends, reaching Jaeger and OpenSearch too.
+flows through the same pipeline as the backends, reaching Jaeger too.
 `REACT_APP_DASH0_URL` / `REACT_APP_DASH0_AUTH_TOKEN` switch to direct ingestion and
 make the token public.
 
@@ -383,16 +335,9 @@ kubectl port-forward -n default svc/prometheus 9090:9090
 curl -s 'localhost:9090/api/v1/query?query=<metric>'
 curl -s 'localhost:9090/api/v1/label/__name__/values'   # all metric names
 
-# logs actually landing, by pod
-kubectl exec -n default opensearch-cluster-master-0 -- curl -sk \
-  -u admin:'SecureP@ssw0rd123' \
-  'https://localhost:9200/ss4o_logs-default-namespace/_search?size=0' \
-  -H 'Content-Type: application/json' \
-  -d '{"aggs":{"pods":{"terms":{"field":"resource.k8s.pod.name.keyword","size":30}}}}'
-
 # collector export failures (see gotchas for the workload name)
 kubectl logs -n opentelemetry daemonset/otel-collector-agent --all-containers \
-  | grep -E 'mapper_parsing_exception|Exporting failed'
+  | grep -E 'Exporting failed'
 ```
 
 A dashboard "fix" is not done until every query on it returns a non-zero series

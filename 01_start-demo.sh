@@ -59,10 +59,6 @@ done
 # Start all port-forwards in the background
 echo "Starting port-forwards..."
 
-echo "  - OpenSearch Dashboards (port 5601)"
-kubectl port-forward svc/opensearch-dashboards 5601 >/dev/null 2>&1 &
-PIDS+=($!)
-
 echo "  - Prometheus (port 9090)"
 kubectl port-forward svc/prometheus 9090 >/dev/null 2>&1 &
 PIDS+=($!)
@@ -83,7 +79,6 @@ echo ""
 echo "Port-forwards started successfully!"
 echo ""
 echo "Available services:"
-echo "  - OpenSearch Dashboards: http://localhost:5601"
 echo "  - Prometheus:             http://localhost:9090"
 echo "  - Perses:                 http://localhost:8000"
 echo "  - Jaeger:                 http://localhost:16686"
